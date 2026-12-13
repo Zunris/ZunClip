@@ -27,7 +27,7 @@ export type AudioSource = {
   gainDb: number; muted: boolean; pushToTalk: boolean; pushToTalkKey: string; pushToTalkReleaseMs: number;
   noiseSuppression: boolean; noiseGate: boolean; gateThresholdDb: number; compressor: boolean;
 };
-export type HotkeyAction = 'saveClip' | 'toggleRecording' | 'screenshot' | 'marker' | 'toggleMic' | 'toggleBuffer';
+export type HotkeyAction = 'saveClip' | 'toggleRecording' | 'screenshot' | 'marker' | 'toggleMic' | 'toggleBuffer' | 'toggleDesktopCapture';
 export type Hotkey = { action: HotkeyAction; keys: string; seconds: number; enabled: boolean };
 export type GameProfile = {
   exe: string; name: string; enabled: boolean; fps: number | null; resolution: string | null; bitrateKbps: number | null;

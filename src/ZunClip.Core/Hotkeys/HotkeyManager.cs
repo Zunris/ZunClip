@@ -129,6 +129,7 @@ public sealed unsafe class HotkeyManager : IDisposable
         HotkeyAction.Marker => "Poser un marqueur",
         HotkeyAction.ToggleMic => "Couper/réactiver le micro",
         HotkeyAction.ToggleBuffer => "Activer/désactiver le buffer",
+        HotkeyAction.ToggleDesktopCapture => "Mode capture bureau",
         _ => a.ToString(),
     };
 

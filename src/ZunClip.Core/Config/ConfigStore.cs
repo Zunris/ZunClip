@@ -130,6 +130,9 @@ public static class ConfigStore
             if (string.IsNullOrWhiteSpace(s.Id)) s.Id = Guid.NewGuid().ToString("N")[..8];
         }
         if (c.Hotkeys.Count == 0) c.Hotkeys = HotkeyBinding.Defaults();
+        // Actions ajoutées dans une version récente : présentes (désactivées) pour pouvoir leur donner une touche
+        foreach (var d in HotkeyBinding.Defaults())
+            if (!c.Hotkeys.Any(h => h.Action == d.Action)) c.Hotkeys.Add(new HotkeyBinding { Action = d.Action, Keys = d.Keys, Seconds = d.Seconds, Enabled = false });
         // Nom lisible des touches (« VKDE » → « ² » sur un clavier AZERTY)
         foreach (var h in c.Hotkeys)
             if (h.Keys.Contains("VK", StringComparison.OrdinalIgnoreCase) && Hotkeys.HotkeyManager.Parse(h.Keys) is { IsKeyboard: true } k) h.Keys = k.Display;

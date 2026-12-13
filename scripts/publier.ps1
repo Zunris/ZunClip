@@ -87,7 +87,13 @@ if ($Envoyer) {
     Invoke-Etape "Publication sur GitHub" {
         vpk upload github --repoUrl $Depot --token $jeton -o $paquets --publish --releaseName "ZunClip $Version" --tag "v$Version"
     }
-    Invoke-Etape "Lien de téléchargement" { gh release upload "v$Version" $setup --repo $Depot --clobber }
+    # Nom simple et stable pour le lien de téléchargement : on renomme l'installateur déjà envoyé (pas de second envoi)
+    Invoke-Etape "Lien de téléchargement" {
+        $repo = ($Depot -replace '^https://github.com/', '').TrimEnd('/')
+        $asset = gh api "repos/$repo/releases/tags/v$Version" --jq '.assets[] | select(.name == \"ZunClipApp-win-Setup.exe\") | .id'
+        if ($asset) { gh api -X PATCH "repos/$repo/releases/assets/$asset" -f name=ZunClip-Setup.exe | Out-Null }
+        else { gh release upload "v$Version" $setup --repo $Depot --clobber }
+    }
     Write-Host ""
     Write-Host "Version $Version publiée. Lien à partager : $Depot/releases/latest/download/ZunClip-Setup.exe" -ForegroundColor Green
 } else {

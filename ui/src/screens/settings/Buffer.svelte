@@ -7,6 +7,7 @@
   import Toggle from '../../components/ui/Toggle.svelte';
   import Slider from '../../components/ui/Slider.svelte';
   import Button from '../../components/ui/Button.svelte';
+  import DiskSpace from '../../components/DiskSpace.svelte';
 
   const c = $derived(app.config);
   const save = () => app.markDirty();
@@ -62,6 +63,9 @@
   {/if}
 </Row>
 
+<h3 class="sub">Stockage des clips</h3>
+<DiskSpace />
+
 <Row label="Continuer après le raccourci" hint="Le clip inclut aussi les secondes qui suivent l'appui, pour ne pas couper la fin d'une action.">
   <Segmented bind:value={c.buffer.saveAfterSeconds} onchange={save} label="Secondes après" options={[0, 3, 5, 10].map((v) => ({ value: v, label: v ? `${v} s` : 'Non' }))} />
 </Row>
@@ -73,4 +77,5 @@
   .secs { width: 72px; height: 32px; padding: 0 8px; border-radius: var(--r); background: var(--raised); border: 1px solid var(--line); outline: none; }
   .estimate.warn { border-color: color-mix(in srgb, var(--warn) 40%, transparent); background: var(--warn-soft); }
   .estimate p { color: var(--warn); font-size: 12px; margin-top: 6px; }
+  .sub { margin: 32px 0 8px; font-size: 13px; }
 </style>

@@ -113,6 +113,18 @@ public sealed class AppHost : IDisposable
         if (Updates.Pending) OnUpdateChanged();
     }
 
+    /// <summary>Mode capture bureau : filme tout l'écran (bureau, navigateur…) au lieu du seul jeu, puis l'inverse.</summary>
+    public void ToggleDesktopCapture()
+    {
+        if (Engine.IsRecording) { Notify?.Invoke("Enregistrement en cours", "Arrêtez l'enregistrement avant de changer de mode de capture.", null, false); return; }
+        var cfg = ConfigStore.Clone(Config);
+        bool desktop = cfg.Capture.Mode != CaptureMode.Monitor;
+        cfg.Capture.Mode = desktop ? CaptureMode.Monitor : CaptureMode.ActiveGame;
+        SetConfig(cfg);
+        Notify?.Invoke(desktop ? "Capture du bureau" : "Capture du jeu",
+            desktop ? "Tout l'écran est filmé, même hors jeu." : "Seul le jeu au premier plan est filmé.", null, false);
+    }
+
     /// <summary>« Ajouter ce jeu » (menu de la zone de notification) : force la détection du programme utilisé juste avant.</summary>
     public string? AddForegroundGame()
     {
@@ -261,6 +273,7 @@ public sealed class AppHost : IDisposable
                     UiEvent?.Invoke("micro", new { muted });
                     break;
                 case HotkeyAction.ToggleBuffer: ToggleBuffer(); break;
+                case HotkeyAction.ToggleDesktopCapture: ToggleDesktopCapture(); break;
             }
         }
         catch (UserFacingException ex) { Notify?.Invoke("Action impossible", ex.Message, null, false); }

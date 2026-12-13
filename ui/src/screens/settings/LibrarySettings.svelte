@@ -6,21 +6,15 @@
   import Select from '../../components/ui/Select.svelte';
   import Segmented from '../../components/ui/Segmented.svelte';
   import Button from '../../components/ui/Button.svelte';
+  import DiskSpace from '../../components/DiskSpace.svelte';
 
   const c = $derived(app.config);
   const save = () => app.markDirty();
-  async function pick() {
-    const d = await call<string | null>('dialogue.dossier', { titre: 'Dossier des clips' });
-    if (d) { c.library.rootFolder = d; save(); app.libraryVersion++; }
-  }
   const example = $derived(c.library.namingPattern.replace('{jeu}', 'Valorant').replace('{date}', '2026-12-12').replace('{heure}', '21-04-37').replace('{duree}', '30s').replace('{type}', 'clip'));
   const tokens = ['{jeu}', '{date}', '{heure}', '{duree}', '{type}'];
 </script>
 
-<Row label="Dossier des clips" hint={c.library.rootFolder}>
-  <Button size="sm" onclick={() => call('biblio.dossier')}>Ouvrir</Button>
-  <Button size="sm" onclick={pick}>Changer</Button>
-</Row>
+<DiskSpace />
 <Row label="Un sous-dossier par jeu" hint="Valorant\…, Apex Legends\…">
   <Toggle bind:checked={c.library.folderPerGame} onchange={save} label="Un sous-dossier par jeu" />
 </Row>

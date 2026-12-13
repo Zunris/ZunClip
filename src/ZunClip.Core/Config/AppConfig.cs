@@ -16,7 +16,7 @@ public enum BatteryBehavior { Nothing, ReduceQuality, Pause }
 public enum AudioCodec { Aac, Opus, Flac }
 public enum AudioSourceKind { OutputDevice, InputDevice, Application, ActiveGame, SystemExceptSelf }
 public enum MaskStyle { Black, Blur }
-public enum HotkeyAction { SaveClip, ToggleRecording, Screenshot, Marker, ToggleMic, ToggleBuffer }
+public enum HotkeyAction { SaveClip, ToggleRecording, Screenshot, Marker, ToggleMic, ToggleBuffer, ToggleDesktopCapture }
 public enum ThemeMode { Dark, Light }
 
 public sealed class AppConfig
@@ -206,6 +206,7 @@ public sealed class HotkeyBinding
         new() { Action = HotkeyAction.Marker, Keys = "Alt+F7" },
         new() { Action = HotkeyAction.ToggleMic, Keys = "Alt+F6", Enabled = false },
         new() { Action = HotkeyAction.ToggleBuffer, Keys = "Alt+F11", Enabled = false },
+        new() { Action = HotkeyAction.ToggleDesktopCapture, Keys = "Alt+P", Enabled = false },
     };
 }
 

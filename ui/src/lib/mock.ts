@@ -58,7 +58,7 @@ const config: Config = {
   hotkeys: [
     { action: 'saveClip', keys: 'Alt+F10', seconds: 0, enabled: true }, { action: 'saveClip', keys: 'Alt+F8', seconds: 120, enabled: false },
     { action: 'toggleRecording', keys: 'Alt+F9', seconds: 0, enabled: true }, { action: 'screenshot', keys: 'Alt+F12', seconds: 0, enabled: true },
-    { action: 'marker', keys: 'Alt+F7', seconds: 0, enabled: true }, { action: 'toggleMic', keys: 'Alt+F6', seconds: 0, enabled: false }, { action: 'toggleBuffer', keys: 'Alt+F11', seconds: 0, enabled: false },
+    { action: 'marker', keys: 'Alt+F7', seconds: 0, enabled: true }, { action: 'toggleMic', keys: 'Alt+F6', seconds: 0, enabled: false }, { action: 'toggleBuffer', keys: 'Alt+F11', seconds: 0, enabled: false }, { action: 'toggleDesktopCapture', keys: 'Alt+P', seconds: 0, enabled: false },
   ],
   library: { rootFolder: 'C:\\Users\\Joueur\\Videos\\ZunClip', namingPattern: '{jeu}_{date}_{heure}', folderPerGame: true, autoDeleteDays: 0, maxSizeGb: 0, screenshotFormat: 'png', jpegQuality: 92, lowDiskWarningGb: 5 },
   privacy: { hiddenWindows: ['1password.exe', 'bitwarden.exe', 'keepass.exe', 'keepassxc.exe'], style: 'blur' },

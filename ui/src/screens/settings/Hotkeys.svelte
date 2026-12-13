@@ -15,6 +15,7 @@
   const labels: Record<HotkeyAction, string> = {
     saveClip: 'Sauvegarder un clip', toggleRecording: 'Démarrer ou arrêter l\'enregistrement', screenshot: 'Capture d\'écran',
     marker: 'Poser un marqueur', toggleMic: 'Couper ou réactiver le micro', toggleBuffer: 'Activer ou désactiver le buffer',
+    toggleDesktopCapture: "Mode capture bureau (tout l'écran ou le jeu)",
   };
   const human = (s: number) => (s < 60 ? `${s} s` : `${s / 60} min`);
 
