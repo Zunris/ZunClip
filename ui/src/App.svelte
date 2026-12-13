@@ -4,6 +4,7 @@
   import NavRail from './components/NavRail.svelte';
   import Toasts from './components/Toasts.svelte';
   import ExportDone from './components/ExportDone.svelte';
+  import ShareDialog from './components/ShareDialog.svelte';
   import Library from './screens/Library.svelte';
   import Editor from './screens/Editor.svelte';
   import Settings from './screens/Settings.svelte';
@@ -37,6 +38,9 @@
   </div>
 {/if}
 
+{#if app.shareFor}
+  <ShareDialog media={app.shareFor.media} project={app.shareFor.project} onclose={() => (app.shareFor = null)} />
+{/if}
 {#if app.exportFor}
   <ExportSheet media={app.exportFor.media} project={app.exportFor.project} onclose={() => (app.exportFor = null)} />
 {/if}

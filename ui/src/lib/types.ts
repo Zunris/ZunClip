@@ -95,5 +95,5 @@ export type Project = {
   texts: TextOverlay[]; blurs: BlurZone[]; zooms: ZoomKey[];
   webcam: { source: Rect; dest: Rect; streamIndex: number } | null;
   captions: Caption[]; captionStyle: { color: string; highlight: string; y: number; size: number; uppercase: boolean; wordByWord: boolean };
-  vertical: { mode: CropMode; cropX: KeyValue[]; webcamRect: Rect; webcamShare: number };
+  vertical: { mode: CropMode; position?: number; cropX: KeyValue[]; webcamRect: Rect; webcamShare: number };
 };

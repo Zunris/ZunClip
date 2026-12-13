@@ -12,7 +12,11 @@
   let canvas: HTMLCanvasElement;
   let bw = $state(0), bh = $state(0);
   let aspect = $state<'16:9' | '9:16'>('16:9');
-  $effect(() => { if (ed.tab === 'vertical') aspect = '9:16'; });
+  // Onglet Vertical : cadre fixe ou « suivre l'action » → image entière avec le cadre 9:16 à déplacer (comme SteelSeries) ;
+  // fond flouté ou webcam en haut → aperçu du résultat vertical.
+  const framing = $derived(ed.project.vertical.mode === 'center' || ed.project.vertical.mode === 'manual');
+  $effect(() => { if (ed.tab === 'vertical') aspect = framing ? '16:9' : '9:16'; });
+  const showFrame = $derived(ed.tab === 'vertical' && aspect === '16:9' && framing);
 
   const srcW = $derived(ed.media.width || 1920), srcH = $derived(ed.media.height || 1080);
   const outAspect = $derived(aspect === '9:16' ? 9 / 16 : srcW / srcH);
@@ -38,7 +42,11 @@
     if (!z.length) return { z: 1, cx: 0.5, cy: 0.5 };
     return { z: Math.max(1, curve(z.map((k) => ({ t: k.time, v: k.zoom })), t)), cx: curve(z.map((k) => ({ t: k.time, v: k.centerX })), t), cy: curve(z.map((k) => ({ t: k.time, v: k.centerY })), t) };
   }
-  const cropXAt = (t: number) => { const k = [...ed.project.vertical.cropX].sort((a, b) => a.time - b.time); return k.length ? curve(k.map((x) => ({ t: x.time, v: x.value })), t) : 0.5; };
+  const cropXAt = (t: number) => { const k = [...ed.project.vertical.cropX].sort((a, b) => a.time - b.time); return k.length ? curve(k.map((x) => ({ t: x.time, v: x.value })), t) : (ed.project.vertical.position ?? 0.5); };
+  /** Position horizontale du cadre vertical à l'instant t (0 = gauche, 1 = droite). */
+  const posAt = (t: number) => (ed.project.vertical.mode === 'manual' ? cropXAt(t) : (ed.project.vertical.position ?? 0.5));
+  /** Largeur du cadre 9:16 en fraction de l'image source. */
+  const gwFrac = $derived(Math.min(1, ((9 / 16) * srcH) / srcW));
 
   // ── Rendu ──
   // Certains environnements (décodage GPU sans relecture possible) rendent un canevas noir :
@@ -63,7 +71,7 @@
     const clip = `clip-path:inset(${fy}px ${bw - fx - fw}px ${bh - fy - fh}px ${fx}px);`;
     if (aspect === '9:16') {
       const w = fh * (srcW / srcH);
-      const x = ed.project.vertical.mode === 'manual' ? cropXAt(t) : 0.5;
+      const x = posAt(t);
       return `left:${fx - (w - fw) * x}px;top:${fy}px;width:${w}px;height:${fh}px;${clip}`;
     }
     const { z, cx, cy } = zoomAt(t);
@@ -130,10 +138,10 @@
         if (ra > ta) { sw = (r.h * srcH * ta) / srcW; sx = r.x + (r.w - sw) / 2; } else { sh = (r.w * srcW) / ta / srcH; sy = r.y + (r.h - sh) / 2; }
         drawSource(sx, sy, sw, sh, 0, 0, cw, topH);
         const ba = cw / botH, gw = Math.min(1, (ba * srcH) / srcW);
-        drawSource((1 - gw) / 2, 0, gw, Math.min(1, (srcW * gw) / ba / srcH), 0, topH, cw, botH);
+        drawSource((1 - gw) * (ed.project.vertical.position ?? 0.5), 0, gw, Math.min(1, (srcW * gw) / ba / srcH), 0, topH, cw, botH);
       } else {
         const gw = Math.min(1, (oa * srcH) / srcW);
-        const x = mode === 'manual' ? cropXAt(t) : 0.5;
+        const x = posAt(t);
         drawSource((1 - gw) * x, 0, gw, 1, 0, 0, cw, ch);
       }
     }
@@ -161,21 +169,39 @@
     if (d.kind === 'text') ed.change((p) => { p.texts[d.index].x = clamp(d.ox + dx); p.texts[d.index].y = clamp(d.oy + dy); }, `text-move-${d.index}`);
     if (d.kind === 'blur' && aspect === '16:9') ed.change((p) => { const b = p.blurs[d.index]; b.x = clamp(d.ox + dx, 0, 1 - b.w); b.y = clamp(d.oy + dy, 0, 1 - b.h); }, `blur-move-${d.index}`);
     if (d.kind === 'blur-size' && aspect === '16:9') ed.change((p) => { const b = p.blurs[d.index]; b.w = clamp(d.ox + dx, 0.03, 1 - b.x); b.h = clamp(d.oy + dy, 0.03, 1 - b.y); }, `blur-size-${d.index}`);
-    if (d.kind === 'crop') {
-      const t = Math.round(ed.time * 100) / 100;
-      ed.change((p) => {
-        const k = p.vertical.cropX.find((x) => Math.abs(x.time - t) < 0.05);
-        const v = clamp(d.ox - (e.clientX - d.sx) / (frame.w * 1.5));
-        if (k) k.value = v; else p.vertical.cropX.push({ time: t, value: v });
-        p.vertical.cropX.sort((a, b) => a.time - b.time);
-      }, 'crop-drag');
+    if (d.kind === 'crop' || d.kind === 'vframe') {
+      // Vue verticale : on tire l'image (sens inverse) ; vue paysage : on tire le cadre lui-même
+      const v = d.kind === 'crop'
+        ? clamp(d.ox - (e.clientX - d.sx) / (frame.w * 1.5))
+        : clamp(d.ox + (e.clientX - d.sx) / Math.max(1, frame.w * (1 - gwFrac)));
+      setFramePos(v, d.kind);
     }
   }
   const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  /** Cadre fixe : une seule position. Suivre l'action : une clé à l'instant courant. */
+  function setFramePos(v: number, key: string) {
+    if (ed.project.vertical.mode === 'manual') {
+      const t = Math.round(ed.time * 100) / 100;
+      ed.change((p) => {
+        const k = p.vertical.cropX.find((x) => Math.abs(x.time - t) < 0.05);
+        if (k) k.value = v; else p.vertical.cropX.push({ time: t, value: v });
+        p.vertical.cropX.sort((a, b) => a.time - b.time);
+      }, 'crop-drag');
+    } else ed.change((p) => (p.vertical.position = v), 'frame-pos');
+  }
   function stageDown(e: PointerEvent) {
-    if (aspect === '9:16' && ed.project.vertical.mode === 'manual' && ed.tab === 'vertical') {
+    if (aspect === '9:16' && framing && ed.tab === 'vertical') {
       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-      drag = { kind: 'crop', index: 0, ox: cropXAt(ed.time), oy: 0, sx: e.clientX, sy: 0 };
+      drag = { kind: 'crop', index: 0, ox: posAt(ed.time), oy: 0, sx: e.clientX, sy: 0 };
+      return;
+    }
+    if (showFrame) {
+      // Clic dans l'image : le cadre se centre sur le clic, puis suit la souris
+      const fx = (e.clientX - (e.currentTarget as HTMLElement).getBoundingClientRect().left) / frame.w;
+      const v = clamp((fx - gwFrac / 2) / Math.max(0.0001, 1 - gwFrac));
+      setFramePos(v, 'vframe');
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      drag = { kind: 'vframe', index: 0, ox: v, oy: 0, sx: e.clientX, sy: 0 };
       return;
     }
     // Clic sur l'image avec un zoom sélectionné : centre le zoom à cet endroit
@@ -201,8 +227,11 @@
   <video bind:this={video} src={ed.media.url ?? undefined} preload="auto" playsinline class="src" class:direct style={directStyle}></video>
   <div class="frame" style:left="{frame.x}px" style:top="{frame.y}px" style:width="{frame.w}px" style:height="{frame.h}px"
     onpointerdown={stageDown} onpointermove={moveDrag} onpointerup={() => (drag = null)} role="presentation"
-    class:crosshair={ed.selection?.kind === 'zoom' || (aspect === '9:16' && ed.project.vertical.mode === 'manual' && ed.tab === 'vertical')}>
+    class:crosshair={ed.selection?.kind === 'zoom'} class:grab={(aspect === '9:16' && framing && ed.tab === 'vertical') || showFrame} class:clip={showFrame}>
     <canvas bind:this={canvas} class:hidden={direct}></canvas>
+    {#if showFrame}
+      <div class="vframe" style:left="{(1 - gwFrac) * posAt(ed.time) * 100}%" style:width="{gwFrac * 100}%"><span class="vlabel">9:16</span></div>
+    {/if}
 
     {#if aspect === '16:9'}
       {#each ed.project.blurs as b, i}
@@ -240,8 +269,12 @@
   <div class="aspect">
     <Segmented bind:value={aspect} size="sm" label="Format de l'aperçu" options={[{ value: '16:9', label: 'Paysage' }, { value: '9:16', label: 'Vertical' }]} />
   </div>
-  {#if aspect === '9:16' && ed.project.vertical.mode === 'manual' && ed.tab === 'vertical'}
-    <p class="hint">Glissez l'image vers la gauche ou la droite pour suivre l'action : une clé est posée à l'instant courant.</p>
+  {#if showFrame && ed.project.vertical.mode === 'center'}
+    <p class="hint">Glissez le cadre sur la partie intéressante : c'est ce qui sera gardé en vertical.</p>
+  {:else if showFrame}
+    <p class="hint">Glissez le cadre pour suivre l'action : une clé est posée à l'instant courant.</p>
+  {:else if aspect === '9:16' && framing && ed.tab === 'vertical'}
+    <p class="hint">Glissez l'image vers la gauche ou la droite pour choisir ce qui est gardé.</p>
   {:else if ed.selection?.kind === 'zoom' && aspect === '16:9'}
     <p class="hint">Cliquez sur l'image pour centrer le zoom.</p>
   {/if}
@@ -253,11 +286,16 @@
   .src.direct { opacity: 1; object-fit: fill; }
   canvas.hidden { visibility: hidden; }
   .frame { position: absolute; user-select: none; }
+  .frame.clip { overflow: hidden; }
   .frame.crosshair { cursor: crosshair; }
   canvas { width: 100%; height: 100%; display: block; }
   .blurbox { position: absolute; border: 1px dashed rgba(255, 255, 255, 0.55); cursor: move; }
   .blurbox.sel { border: 1px solid var(--accent); }
   .handle { position: absolute; right: -5px; bottom: -5px; width: 10px; height: 10px; background: var(--accent); border-radius: 2px; cursor: nwse-resize; }
+  .grab { cursor: grab; }
+  .grab:active { cursor: grabbing; }
+  .vframe { position: absolute; top: 0; bottom: 0; border: 2px solid var(--accent); box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55); pointer-events: none; border-radius: 2px; }
+  .vlabel { position: absolute; top: 6px; left: 6px; padding: 1px 6px; border-radius: var(--r-sm); background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 700; }
   .zoomframe { position: absolute; border: 1px solid var(--accent); box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35); pointer-events: none; }
   .text { position: absolute; transform: translate(-50%, -50%); font-family: 'Geist', sans-serif; font-weight: 700; text-align: center; white-space: pre-wrap; max-width: 90%; width: max-content; cursor: move; border-radius: 2px; }
   .text.sel { outline: 1px solid var(--accent); outline-offset: 4px; }

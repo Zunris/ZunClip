@@ -7,7 +7,7 @@
   import Timeline from '../components/editor/Timeline.svelte';
   import Inspector from '../components/editor/Inspector.svelte';
   import Button from '../components/ui/Button.svelte';
-  import { ArrowLeft, Undo2, Redo2, Upload, Play, Pause, SkipBack, SkipForward, Scissors, Trash2, Check, LoaderCircle } from '@lucide/svelte';
+  import { ArrowLeft, Undo2, Redo2, Upload, Play, Pause, SkipBack, SkipForward, Scissors, Trash2, Check, LoaderCircle, Share2 } from '@lucide/svelte';
 
   let { media }: { media: Media } = $props();
   const ed = new EditorState();
@@ -48,7 +48,7 @@
   function step(frames: number) { ed.playing = false; reverse = 0; ed.time = Math.max(0, Math.min(ed.duration, ed.time + frames / ed.fps)); }
 
   function keys(e: KeyboardEvent) {
-    if (loading || app.exportFor) return;
+    if (loading || app.exportFor || app.shareFor) return;
     const t = e.target as HTMLElement;
     if (t.closest('input, textarea, select, [contenteditable]')) return;
     const k = e.key.toLowerCase();
@@ -92,6 +92,7 @@
     markIn = markOut = null;
   }
   function openExport() { ed.saveNow(); app.exportFor = { media: ed.media, project: $state.snapshot(ed.project) }; }
+  function openShare() { ed.saveNow(); app.shareFor = { media: ed.media, project: $state.snapshot(ed.project) }; }
 </script>
 
 <svelte:window onkeydown={keys} />
@@ -110,6 +111,7 @@
     </span>
     <Button variant="ghost" icon={Undo2} title="Annuler (Ctrl+Z)" disabled={!ed.undoCount} onclick={() => ed.undo()} />
     <Button variant="ghost" icon={Redo2} title="Rétablir (Ctrl+Y)" onclick={() => ed.redo()} />
+    <Button icon={Share2} disabled={loading} onclick={openShare}>Partager</Button>
     <Button variant="primary" icon={Upload} disabled={loading} onclick={openExport}>Exporter</Button>
   </header>
 

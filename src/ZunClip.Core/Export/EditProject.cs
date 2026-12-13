@@ -178,6 +178,8 @@ public sealed class CaptionStyle
 public sealed class VerticalSettings
 {
     public CropMode Mode { get; set; } = CropMode.Center;
+    /// <summary>Cadre fixe : position horizontale du cadre (0 = tout à gauche, 0,5 = centre, 1 = tout à droite).</summary>
+    public double Position { get; set; } = 0.5;
     /// <summary>Position horizontale du cadre recadré (0 = gauche, 1 = droite) au fil du temps.</summary>
     public List<KeyValue> CropX { get; set; } = new();
     /// <summary>Zone de la webcam dans la source (mode « webcam en haut »).</summary>

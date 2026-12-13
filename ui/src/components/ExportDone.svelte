@@ -7,6 +7,9 @@
   import { fileDrag } from '../lib/drag';
   import { CircleCheck, Copy, FolderOpen, X, Film, GripVertical, Check } from '@lucide/svelte';
   import { fly } from 'svelte/transition';
+  import { PLATFORMS, type Platform } from './ShareDialog.svelte';
+
+  const share = $derived(app.doneShare ? PLATFORMS[app.doneShare as Platform] : null);
 
   const j = $derived(app.doneExport);
   const file = $derived(j?.outputs[0] ?? '');
@@ -27,7 +30,7 @@
       <header>
         <CircleCheck size={16} strokeWidth={2} class="ok" />
         <span>Export terminé</span>
-        <button class="x" onclick={() => (app.doneExport = null)} aria-label="Fermer"><X size={15} /></button>
+        <button class="x" onclick={() => { app.doneExport = null; app.doneShare = null; }} aria-label="Fermer"><X size={15} /></button>
       </header>
 
       <div class="file" use:fileDrag={() => ({ fichiers: j.outputs })} title="Glisse ce fichier dans Discord, un dossier ou un navigateur">
@@ -38,7 +41,19 @@
           <span class="meta num">{bytes(j.bytes)}, {j.preset}{extra > 0 ? `, ${extra + 1} fichiers` : ''}</span>
         </span>
       </div>
-      <p class="hint">Glisse-le directement dans Discord, ou :</p>
+      {#if share && app.doneShare === 'discord'}
+        <p class="hint">Déjà copié : colle-le (Ctrl+V) dans ta conversation Discord, ou glisse-le.</p>
+      {:else if share}
+        <p class="hint">Ouvre {share.name}, puis glisse ce fichier dans la page d'envoi.</p>
+      {:else}
+        <p class="hint">Glisse-le directement dans Discord, ou :</p>
+      {/if}
+      {#if share}
+        <button class="open" style:--brand="#{share.icon.hex === '000000' ? '2b2d31' : share.icon.hex}" onclick={() => call('partage.ouvrir', { plateforme: app.doneShare })}>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d={share.icon.path} fill="currentColor" /></svg>
+          Ouvrir {share.name}
+        </button>
+      {/if}
 
       <div class="actions">
         <button onclick={copy}>{#if copied}<Check size={15} strokeWidth={2} /> Copié{:else}<Copy size={15} strokeWidth={1.8} /> Copier{/if}</button>
@@ -63,6 +78,8 @@
   .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .meta { font-size: 12px; color: var(--text-2); }
   .hint { font-size: 12px; color: var(--text-2); margin: 0; }
+  .open { height: 38px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r); background: var(--brand); color: #fff; font-weight: 600; }
+  .open:hover { filter: brightness(1.08); }
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .actions button { height: 34px; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); font-weight: 500; }
   .actions button:hover { background: var(--hover); border-color: var(--line-strong); }

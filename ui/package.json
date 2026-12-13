@@ -21,7 +21,8 @@
   },
   "dependencies": {
     "@lucide/svelte": "^1.91.0",
-    "geist": "^1.10.0"
+    "geist": "^1.10.0",
+    "simple-icons": "^16.41.0"
   },
   "private": true
 }

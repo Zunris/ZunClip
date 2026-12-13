@@ -11,7 +11,7 @@
   import Kbd from '../components/ui/Kbd.svelte';
   import ContextMenu, { type MenuItem } from '../components/ui/ContextMenu.svelte';
   import FilterPanel, { type Filters } from '../components/FilterPanel.svelte';
-  import { Search, FolderInput, Trash2, Copy, Upload, X, RotateCcw, FolderOpen, Star, Scissors, Play, LayoutGrid, List, Clapperboard } from '@lucide/svelte';
+  import { Search, FolderInput, Trash2, Copy, Upload, X, RotateCcw, FolderOpen, Star, Scissors, Play, LayoutGrid, List, Clapperboard, Share2 } from '@lucide/svelte';
 
   let all = $state<Media[]>([]);
   let tagList = $state<string[]>([]);
@@ -88,6 +88,7 @@
     ] : [
       { label: 'Ouvrir', icon: Play, disabled: many, run: () => (viewing = m) },
       ...(m.kind !== 'capture' ? [{ label: "Monter dans l'éditeur", icon: Scissors, disabled: many, run: () => app.openEditor(m) }] : []),
+      { label: 'Partager…', icon: Share2, disabled: many || m.kind === 'capture', run: () => (app.shareFor = { media: m }) },
       { label: 'Exporter / compresser…', icon: Upload, disabled: many, run: () => (app.exportFor = { media: m }) },
       { separator: true },
       { label: m.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris', icon: Star, run: async () => { for (const id of sel) await call('biblio.favori', { id, valeur: !m.favorite }); load(); } },
@@ -105,7 +106,7 @@
   }
 
   function keys(e: KeyboardEvent) {
-    if (viewing || importing || app.exportFor || menu) return;
+    if (viewing || importing || app.exportFor || app.shareFor || menu) return;
     if ((e.target as HTMLElement).closest('input, textarea, select')) return;
     if (e.key === 'Delete' && ids.length && !trash) trashIds(ids);
     if (e.key === 'Escape') selected = new Set();

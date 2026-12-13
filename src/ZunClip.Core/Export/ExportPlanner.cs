@@ -406,7 +406,7 @@ public static class ExportPlanner
                 string x;
                 if (mode == CropMode.Manual && proj.Vertical.CropX.Count > 0)
                     x = $"'(in_w-out_w)*({Piecewise(proj.Vertical.CropX.OrderBy(k => k.Time).Select(k => (k.Time, Math.Clamp(k.Value, 0, 1))).ToList(), "t", true)})'";
-                else x = "(in_w-out_w)/2";
+                else x = $"(in_w-out_w)*{Math.Clamp(proj.Vertical.Position, 0, 1).ToString("0.####", CultureInfo.InvariantCulture)}";
                 Line($"[{vin}]crop={cw}:{ch}:{x}:(in_h-out_h)/2,scale={outW}:{outH}:flags=lanczos,setsar=1[{o}]");
                 return o;
             }
@@ -420,7 +420,8 @@ public static class ExportPlanner
                 int gw = Math.Min(srcW, Even(srcH * botAspect)), gh = Math.Min(srcH, Even(srcW / botAspect));
                 Line($"[{vin}]split[wc{n}][gm{n}]");
                 Line($"[wc{n}]crop={ww}:{wh}:{wx}:{wy},scale={outW}:{topH}:force_original_aspect_ratio=increase,crop={outW}:{topH}[wct{n}]");
-                Line($"[gm{n}]crop={gw}:{gh}:(in_w-out_w)/2:(in_h-out_h)/2,scale={outW}:{botH}:flags=lanczos[gmb{n}]");
+                string gx = Math.Clamp(proj.Vertical.Position, 0, 1).ToString("0.####", CultureInfo.InvariantCulture);
+                Line($"[gm{n}]crop={gw}:{gh}:(in_w-out_w)*{gx}:(in_h-out_h)/2,scale={outW}:{botH}:flags=lanczos[gmb{n}]");
                 Line($"[wct{n}][gmb{n}]vstack=inputs=2,setsar=1[{o}]");
                 return o;
             }

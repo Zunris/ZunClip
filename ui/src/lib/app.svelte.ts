@@ -31,6 +31,12 @@ class App {
   update = $state<UpdateState | null>(null);
   /** Dernier export terminé : carte à glisser dans Discord (fermée par l'utilisateur). */
   doneExport = $state<Job | null>(null);
+  /** Fenêtre « Partager vers… » ouverte pour ce clip (et ce montage). */
+  shareFor = $state<{ media: Media; project?: any } | null>(null);
+  /** Exports lancés depuis « Partager » : id → plateforme (pour proposer d'ouvrir la bonne page à la fin). */
+  shareJobs: Record<string, string> = {};
+  /** Plateforme du dernier export terminé lancé depuis « Partager ». */
+  doneShare = $state<string | null>(null);
   private announcedUpdate: string | null = null;
 
   get config(): Config { return this.state!.config; }
@@ -68,7 +74,13 @@ class App {
       const i = this.jobs.findIndex((x) => x.id === j.id);
       const before = i >= 0 ? this.jobs[i].status : null;
       if (i >= 0) this.jobs[i] = j; else this.jobs = [...this.jobs, j];
-      if (j.status === 'Termine' && before !== 'Termine' && j.outputs.length) this.doneExport = j;
+      if (j.status === 'Termine' && before !== 'Termine' && j.outputs.length) {
+        this.doneShare = this.shareJobs[j.id] ?? null;
+        delete this.shareJobs[j.id];
+        this.doneExport = j;
+        // Discord : le fichier est déjà copié, il n'y a plus qu'à le coller (Ctrl+V) dans la conversation
+        if (this.doneShare === 'discord') call('fichier.copier', { fichiers: j.outputs }).catch(() => {});
+      }
     });
     on('bibliotheque', () => this.libraryVersion++);
     on('maj', (u: UpdateState) => this.setUpdate(u));

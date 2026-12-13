@@ -181,12 +181,26 @@
     {:else if ed.tab === 'vertical'}
       <p class="lead">Pour TikTok, Shorts et Reels (9:16). L'aperçu montre le résultat.</p>
       <div class="modes">
-        {#each [{ v: 'center', l: 'Centré', d: 'Le milieu de l\'image.' }, { v: 'manual', l: 'Suivre l\'action', d: 'Vous déplacez le cadre au fil du clip.' }, { v: 'blurBackground', l: 'Fond flouté', d: 'Image entière, fond flou derrière.' }, { v: 'webcamTop', l: 'Webcam en haut', d: 'Une zone (webcam) en haut, le jeu en bas.' }] as m}
+        {#each [{ v: 'center', l: 'Cadre fixe', d: 'Vous placez le cadre où vous voulez.' }, { v: 'manual', l: 'Suivre l\'action', d: 'Vous déplacez le cadre au fil du clip.' }, { v: 'blurBackground', l: 'Fond flouté', d: 'Image entière, fond flou derrière.' }, { v: 'webcamTop', l: 'Webcam en haut', d: 'Une zone (webcam) en haut, le jeu en bas.' }] as m}
           <button class="mode" class:on={p.vertical.mode === m.v} onclick={() => ed.change((pr) => (pr.vertical.mode = m.v as any))}>
             <span class="ml">{m.l}</span><span class="md faint">{m.d}</span>
           </button>
         {/each}
       </div>
+      {#if p.vertical.mode === 'center' || p.vertical.mode === 'webcamTop'}
+        {@const pos = p.vertical.position ?? 0.5}
+        <div class="field"><span>{p.vertical.mode === 'webcamTop' ? 'Position du jeu' : 'Position du cadre'}</span>
+          <div class="posbtns">
+            {#each [{ v: 0, l: 'Gauche' }, { v: 0.5, l: 'Centre' }, { v: 1, l: 'Droite' }] as b}
+              <button class:on={Math.abs(pos - b.v) < 0.01} onclick={() => ed.change((pr) => (pr.vertical.position = b.v))}>{b.l}</button>
+            {/each}
+          </div>
+          <Slider value={pos} min={0} max={1} step={0.005} width="100%" label="Position du cadre"
+            format={(v) => (v < 0.02 ? 'Gauche' : v > 0.98 ? 'Droite' : Math.abs(v - 0.5) < 0.02 ? 'Centre' : `${Math.round(v * 100)} %`)}
+            oninput={(v) => ed.change((pr) => (pr.vertical.position = v), 'frame-pos')} />
+        </div>
+        {#if p.vertical.mode === 'center'}<p class="faint small">Ou glissez le cadre vert directement sur l'image.</p>{/if}
+      {/if}
       {#if p.vertical.mode === 'manual'}
         <p class="faint small">Glissez l'image dans l'aperçu à différents moments : chaque position devient une clé, le cadre glisse en douceur entre elles. {p.vertical.cropX.length} clé{p.vertical.cropX.length > 1 ? 's' : ''}.</p>
         {#if p.vertical.cropX.length}<Button size="sm" variant="ghost" onclick={() => ed.change((pr) => (pr.vertical.cropX = []))}>Effacer les clés</Button>{/if}
@@ -268,4 +282,8 @@
   .ml { font-weight: 500; }
   .md { font-size: 12px; }
   .whisper { padding: 10px 12px; border-radius: var(--r); background: var(--bg); border: 1px solid var(--line); }
+  .posbtns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px; }
+  .posbtns button { height: 30px; border-radius: var(--r); background: var(--bg); border: 1px solid var(--line); font-size: 12px; font-weight: 500; color: var(--text-2); }
+  .posbtns button:hover { border-color: var(--line-strong); color: var(--text); }
+  .posbtns button.on { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 </style>

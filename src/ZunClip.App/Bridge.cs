@@ -271,6 +271,27 @@ public sealed class Bridge
                 if (File.Exists(f)) Process.Start("explorer.exe", $"/select,\"{f}\"");
                 return true;
             }
+            case "partage.ouvrir":
+            {
+                // Page d'envoi de la plateforme, ouverte à la demande de l'utilisateur (aucune adresse libre : liste fixe)
+                var url = Arg(a, "plateforme", "") switch
+                {
+                    "discord" => "discord://-/channels/@me",
+                    "youtube" => "https://www.youtube.com/upload",
+                    "tiktok" => "https://www.tiktok.com/tiktokstudio/upload",
+                    "reddit" => "https://www.reddit.com/submit",
+                    "facebook" => "https://www.facebook.com/",
+                    "x" => "https://x.com/compose/post",
+                    _ => throw new UserFacingException("Plateforme inconnue."),
+                };
+                try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+                catch when (url.StartsWith("discord:"))
+                {
+                    // Application Discord absente : version web
+                    Process.Start(new ProcessStartInfo("https://discord.com/channels/@me") { UseShellExecute = true });
+                }
+                return true;
+            }
             case "partage.discord":
             {
                 var m = Lib.Get(Arg(a, "id", 0L)) ?? throw new UserFacingException("Fichier introuvable.");

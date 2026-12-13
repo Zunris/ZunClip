@@ -106,6 +106,7 @@
       {#if !m.trashed}
         <div class="primary-actions">
           {#if m.kind !== 'capture'}<Button variant="primary" icon={Scissors} onclick={() => app.openEditor(m)}>Monter</Button>{/if}
+          {#if m.kind !== 'capture'}<Button icon={Share2} onclick={() => (app.shareFor = { media: m })}>Partager</Button>{/if}
           <Button icon={Upload} onclick={() => (app.exportFor = { media: m })}>Exporter</Button>
           <Button variant="ghost" icon={Star} title={m.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'} class={m.favorite ? 'fav' : ''}
             onclick={async () => { await call('biblio.favori', { id: m.id, valeur: !m.favorite }); onchange(); }} />
