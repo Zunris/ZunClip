@@ -8,6 +8,7 @@
   import Slider from '../../components/ui/Slider.svelte';
   import Button from '../../components/ui/Button.svelte';
   import DiskSpace from '../../components/DiskSpace.svelte';
+  import { bytesPerSecond } from '../../lib/estimate';
 
   const c = $derived(app.config);
   const save = () => app.markDirty();
@@ -17,8 +18,8 @@
   let idx = $state(Math.max(0, steps.findIndex((s) => s >= c.buffer.durationSeconds)));
   function setIdx(i: number) { c.buffer.durationSeconds = steps[i]; save(); }
 
-  // Estimation : débit moyen observé (≈ taille réelle) ou calcul du moteur.
-  const perSecond = $derived((app.state?.bufferEstimate.perMinute ?? 200e6) / 60);
+  // Estimation en direct depuis les réglages (même calcul que le moteur)
+  const perSecond = $derived(bytesPerSecond(app.state!, c));
   const estimate = $derived(perSecond * (c.buffer.durationSeconds + c.video.gopSeconds));
   const ramGb = $derived(app.state?.memoryGb ?? 16);
   const tooMuchRam = $derived(c.buffer.storage === 'ram' && estimate > ramGb * 1e9 * 0.25);

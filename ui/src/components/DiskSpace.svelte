@@ -5,6 +5,7 @@
   import { call } from '../lib/bridge';
   import { bytes } from '../lib/format';
   import type { Usage } from '../lib/types';
+  import { bytesPerSecond } from '../lib/estimate';
   import Button from './ui/Button.svelte';
   import { FolderOpen } from '@lucide/svelte';
 
@@ -12,7 +13,7 @@
   let usage = $state<Usage | null>(null);
   $effect(() => { void app.libraryVersion; void c.library.rootFolder; call<Usage>('biblio.usage').then((u) => (usage = u)).catch(() => {}); });
 
-  const perSecond = $derived((app.state?.bufferEstimate.perMinute ?? 200e6) / 60);
+  const perSecond = $derived(bytesPerSecond(app.state!, c));
   const clipSeconds = $derived(c.buffer.defaultClipSeconds || c.buffer.durationSeconds);
   const clipBytes = $derived(perSecond * (clipSeconds + c.buffer.saveAfterSeconds));
   const bufferBytes = $derived(perSecond * (c.buffer.durationSeconds + c.video.gopSeconds));
