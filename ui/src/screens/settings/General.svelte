@@ -29,7 +29,7 @@
 <Row label="Afficher une notification" hint="Petite vignette en bas à droite qui ne prend jamais le focus du jeu.">
   <Toggle bind:checked={c.notifications.popup} onchange={() => { c.notifications.enabled = c.notifications.popup || c.notifications.sound; save(); }} label="Notification visuelle" />
 </Row>
-<Row label="Son de confirmation" hint="Utile en plein écran exclusif, où aucune fenêtre ne peut s'afficher par-dessus le jeu.">
+<Row label="Son de confirmation" hint="Attention : le son passe par la sortie audio de Windows, il sera donc entendu dans les clips suivants. La notification visuelle, elle, n'apparaît jamais dans les vidéos.">
   {#if c.notifications.sound}<Slider bind:value={c.notifications.soundVolume} min={0.05} max={1} step={0.05} width="140px" onchange={save} format={(v) => `${Math.round(v * 100)} %`} label="Volume" />{/if}
   <Toggle bind:checked={c.notifications.sound} onchange={() => { c.notifications.enabled = c.notifications.popup || c.notifications.sound; save(); }} label="Son" />
 </Row>

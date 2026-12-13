@@ -112,7 +112,7 @@ public static class Program
         menu.Opening += (_, _) =>
         {
             rec.Text = _host!.Engine.IsRecording ? "Arrêter l'enregistrement" : "Démarrer l'enregistrement";
-            buf.Text = _host.Engine.State is EngineState.Running or EngineState.Starting ? "Désactiver le buffer" : "Activer le buffer";
+            buf.Text = _host.Engine.State is EngineState.Running or EngineState.Starting or EngineState.WaitingForGame ? "Désactiver le buffer" : "Activer le buffer";
             var app = _host.Engine.Games.LastForegroundApp;
             addGame.Visible = ignoreGame.Visible = app != null;
             if (app != null)
@@ -138,7 +138,7 @@ public static class Program
         if (_tray == null || _host == null) return;
         var e = _host.Engine;
         var state = e.IsRecording ? IconTools.TrayState.Recording
-            : e.State is EngineState.Running ? IconTools.TrayState.Buffer
+            : e.State is EngineState.Running or EngineState.WaitingForGame ? IconTools.TrayState.Buffer
             : e.State is EngineState.Error or EngineState.Restarting ? IconTools.TrayState.Error
             : IconTools.TrayState.Idle;
         string text = state switch

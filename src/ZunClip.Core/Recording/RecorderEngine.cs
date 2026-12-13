@@ -9,7 +9,7 @@ using ZunClip.Core.Video;
 
 namespace ZunClip.Core.Recording;
 
-public enum EngineState { Stopped, Starting, Running, Restarting, Paused, Error }
+public enum EngineState { Stopped, Starting, Running, Restarting, Paused, Error, WaitingForGame }
 
 public enum EngineEventKind
 {
@@ -100,6 +100,7 @@ public sealed class RecorderEngine : IDisposable
             EngineState.Starting => "Démarrage de la capture…",
             EngineState.Restarting => "Redémarrage de la capture…",
             EngineState.Paused => "Capture en pause",
+            EngineState.WaitingForGame => "En attente d'un jeu",
             _ => "Erreur de capture",
         });
     }
@@ -179,6 +180,12 @@ public sealed class RecorderEngine : IDisposable
                 if (_currentGame != null) Raise(EngineEventKind.GameChanged, $"Jeu détecté : {_currentGame.Name}");
             }
             _sessionGame = _currentGame;
+            // Mode « jeu » sans jeu ouvert : on attend le jeu, on ne filme jamais le bureau à la place.
+            if ((ActiveProfile(_sessionGame)?.CaptureMode ?? _cfg.Capture.Mode) == CaptureMode.ActiveGame && _sessionGame == null)
+            {
+                SetState(EngineState.WaitingForGame);
+                return;
+            }
             var plan = BuildPlan(_sessionGame);
             EnsureBufferLocked();
             var session = new CaptureSession(plan, OnPacket, () => _cfg.Privacy);
@@ -252,9 +259,11 @@ public sealed class RecorderEngine : IDisposable
         switch (mode)
         {
             case CaptureMode.ActiveGame when game != null:
-                // On capture l'écran sur lequel se trouve le jeu (plus robuste que la capture de fenêtre).
+                // Fenêtre du jeu uniquement (Windows Graphics Capture) : ce qui passe par-dessus (Discord, navigateur,
+                // notifications, ZunClip) n'est jamais filmé, même après un Alt+Tab.
                 var hmon = Native.MonitorFromWindow(game.Window, Native.MONITOR_DEFAULTTONEAREST);
                 display = Displays.FromMonitorHandle(hmon) ?? display;
+                window = game.Window;
                 break;
             case CaptureMode.Window:
                 window = FindWindow(cfg.Capture.WindowExe, cfg.Capture.WindowTitle);
@@ -607,6 +616,22 @@ public sealed class RecorderEngine : IDisposable
         else if (prev != null) Raise(EngineEventKind.GameChanged, $"{prev.Name} est fermé");
 
         var cfg = _cfg.Games;
+        // Mode « jeu » : le jeu arrive → la capture démarre ; le jeu est fermé → retour en attente (sans enregistrement en cours).
+        if (State == EngineState.WaitingForGame && game != null && _wantRunning)
+        {
+            lock (_gate) { if (_session == null && _wantRunning) StartSessionLocked(); }
+            return;
+        }
+        if (game == null && prev != null && _session != null && _recording == null && _cfg.Capture.Mode == CaptureMode.ActiveGame)
+        {
+            lock (_gate)
+            {
+                if (_session == null || _recording != null) return;
+                StopSessionLocked();
+                SetState(EngineState.WaitingForGame);
+            }
+            return;
+        }
         if (game != null && cfg.AutoStartBufferOnGame && _session == null)
         {
             _autoStartedForGame = true;

@@ -26,6 +26,7 @@
   const status = $derived(
     s?.recording ? { text: `Enregistrement ${duration(s.recordingSeconds)}`, cls: 'rec' }
     : running ? { text: s?.game ? `Prêt : ${s.game}` : 'Prêt à capturer', cls: 'ok' }
+    : s?.state === 'WaitingForGame' ? { text: "En attente d'un jeu", cls: 'muted' }
     : busy ? { text: 'Démarrage…', cls: 'muted' }
     : s?.state === 'Error' ? { text: 'Capture interrompue', cls: 'warn' }
     : { text: 'Buffer désactivé', cls: 'muted' });
@@ -33,9 +34,10 @@
   function statusItems(): MenuItem[] {
     const ck = (on: boolean) => (on ? Check : undefined);
     return [
-      ...app.state!.displays.map((d) => ({ label: d.primary ? `Écran principal (${d.name})` : d.name, icon: ck(c.capture.mode === 'monitor' && (c.capture.monitorDevice === (d.primary ? '' : d.id) || (d.primary && c.capture.monitorDevice === d.id))) ?? Monitor,
+      { label: 'Jeu uniquement (fenêtre du jeu)', icon: ck(c.capture.mode === 'activeGame') ?? Gamepad2, run: () => { c.capture.mode = 'activeGame'; save(); } },
+      { separator: true },
+      ...app.state!.displays.map((d) => ({ label: d.primary ? `Bureau : écran principal (${d.name})` : `Bureau : ${d.name}`, icon: ck(c.capture.mode === 'monitor' && (c.capture.monitorDevice === (d.primary ? '' : d.id) || (d.primary && c.capture.monitorDevice === d.id))) ?? Monitor,
         run: () => { c.capture.mode = 'monitor'; c.capture.monitorDevice = d.primary ? '' : d.id; save(); } })),
-      { label: 'Jeu actif (suit le jeu)', icon: ck(c.capture.mode === 'activeGame') ?? Gamepad2, run: () => { c.capture.mode = 'activeGame'; save(); } },
       { separator: true },
       { label: c.buffer.enabled ? 'Désactiver le replay buffer' : 'Activer le replay buffer', icon: Power, run: () => { c.buffer.enabled = !c.buffer.enabled; save(); app.run(c.buffer.enabled ? 'moteur.demarrer' : 'moteur.arreter'); } },
       { label: 'Fenêtre, zone, HDR…', icon: Settings, run: () => app.openSettings('capture') },

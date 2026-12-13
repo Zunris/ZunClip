@@ -27,12 +27,12 @@
   }
 </script>
 
-<Row label="Que capturer" hint={c.capture.mode === 'activeGame' ? 'Suit automatiquement le jeu au premier plan ; capture l\'écran quand aucun jeu n\'est détecté.' : ''}>
+<Row label="Que capturer" hint={c.capture.mode === 'activeGame' ? "Uniquement la fenêtre du jeu : le bureau, Discord, le navigateur et les notifications ne sont jamais filmés, même après un Alt+Tab. Sans jeu ouvert, ZunClip attend." : c.capture.mode === 'monitor' ? "Tout l'écran : bureau, fenêtres et notifications compris." : ''}>
   <Segmented bind:value={c.capture.mode} onchange={save} label="Mode de capture" options={[
-    { value: 'monitor', label: 'Écran' }, { value: 'activeGame', label: 'Jeu actif' }, { value: 'window', label: 'Fenêtre' }, { value: 'region', label: 'Zone' }]} />
+    { value: 'activeGame', label: 'Jeu uniquement' }, { value: 'monitor', label: 'Bureau (écran)' }, { value: 'window', label: 'Fenêtre' }, { value: 'region', label: 'Zone' }]} />
 </Row>
 
-{#if c.capture.mode === 'monitor' || c.capture.mode === 'region' || c.capture.mode === 'activeGame'}
+{#if c.capture.mode === 'monitor' || c.capture.mode === 'region'}
   <Row label="Écran">
     <Select bind:value={c.capture.monitorDevice} onchange={save} width="300px" label="Écran"
       options={[{ value: '', label: 'Écran principal' }, ...displays.map((d) => ({ value: d.id, label: `${d.name}, ${d.width}×${d.height} à ${d.hz} Hz${d.hdr ? ', HDR' : ''}` }))]} />

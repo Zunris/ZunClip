@@ -9,7 +9,7 @@ export type Media = {
 };
 
 export type Stats = {
-  state: 'Stopped' | 'Starting' | 'Running' | 'Restarting' | 'Paused' | 'Error';
+  state: 'Stopped' | 'Starting' | 'Running' | 'Restarting' | 'Paused' | 'Error' | 'WaitingForGame';
   source: string; encoder: string; width: number; height: number; fps: number; captureFps: number; frameMs: number;
   framesEncoded: number; framesDuplicated: number; framesSkipped: number;
   buffer: number; bufferTarget: number; bufferBytes: number; storage: string;

@@ -56,7 +56,8 @@ public sealed class GeneralConfig
 
 public sealed class CaptureConfig
 {
-    public CaptureMode Mode { get; set; } = CaptureMode.Monitor;
+    /// <summary>Jeu uniquement par défaut : la fenêtre du jeu, jamais le bureau.</summary>
+    public CaptureMode Mode { get; set; } = CaptureMode.ActiveGame;
     /// <summary>Nom GDI de l'écran (\\.\DISPLAY1). Vide = écran principal.</summary>
     public string MonitorDevice { get; set; } = "";
     /// <summary>Fenêtre ciblée : nom de l'exécutable (ex. « valorant.exe »), et éventuellement une partie du titre.</summary>
@@ -271,7 +272,9 @@ public sealed class GameProfile
 public sealed class NotificationConfig
 {
     public bool Enabled { get; set; } = true;
-    public bool Sound { get; set; } = true;
+    /// <summary>Son de confirmation : désactivé par défaut, car il serait enregistré dans les clips suivants
+    /// (la sortie audio de Windows est capturée).</summary>
+    public bool Sound { get; set; } = false;
     public bool Popup { get; set; } = true;
     public double SoundVolume { get; set; } = 0.5;
 }

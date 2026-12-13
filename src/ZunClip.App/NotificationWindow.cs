@@ -46,6 +46,19 @@ public sealed class NotificationWindow : Form
 
     protected override bool ShowWithoutActivation => true;
 
+    /// <summary>
+    /// La notification n'apparaît jamais dans une capture (ni celle de ZunClip, ni OBS, Discord…) :
+    /// Windows l'exclut de toutes les captures d'écran (Windows 10 2004 et plus).
+    /// </summary>
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        if (!SetWindowDisplayAffinity(Handle, WDA_EXCLUDEFROMCAPTURE)) SetWindowDisplayAffinity(Handle, WDA_MONITOR);
+    }
+
+    private const uint WDA_MONITOR = 0x1, WDA_EXCLUDEFROMCAPTURE = 0x11;
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool SetWindowDisplayAffinity(IntPtr hwnd, uint affinity);
+
     protected override CreateParams CreateParams
     {
         get

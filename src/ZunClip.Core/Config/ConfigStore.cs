@@ -123,6 +123,12 @@ public static class ConfigStore
             c.General.CheckForUpdates = true;
             c.Version = 3;
         }
+        if (c.Version < 4)
+        {
+            // Le son de confirmation se retrouvait dans les clips : coupé (réactivable dans Général).
+            c.Notifications.Sound = false;
+            c.Version = 4;
+        }
         foreach (var s in c.Audio.Sources)
         {
             s.GainDb = Math.Clamp(s.GainDb, -60, 36);

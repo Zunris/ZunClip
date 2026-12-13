@@ -1,5 +1,6 @@
 <script lang="ts">
   import { app } from '../lib/app.svelte';
+  import { call } from '../lib/bridge';
   import { EditorState } from '../lib/editor.svelte';
   import type { Media } from '../lib/types';
   import { timecode } from '../lib/format';
@@ -40,9 +41,52 @@
     if (Math.abs(v.currentTime - source) > (want ? 0.2 : 0.01)) v.currentTime = source;
     if (want && v.paused) v.play().catch(() => {});
     if (!want && !v.paused) v.pause();
+    syncAudio(v);
   }
   $effect(() => { raf = requestAnimationFrame(frame); return () => cancelAnimationFrame(raf); });
   $effect(() => () => { ed.saveNow(); });
+
+  // ── Audio de l'aperçu : chaque piste est jouée à part (comme à l'export), avec son volume et son bouton muet.
+  // La vidéo elle-même est muette : sinon on n'entendrait que la piste Mix, où tout est mélangé.
+  let trackAudio = $state<{ index: number; el: HTMLAudioElement }[]>([]);
+  $effect(() => {
+    if (loading) return;
+    let alive = true;
+    call<{ index: number; url: string }[]>('projet.pistes-audio', { id: media.id })
+      .then((list) => {
+        if (!alive || !list.length) return;
+        trackAudio = list.map((t) => { const el = new Audio(t.url); el.preload = 'auto'; return { index: t.index, el }; });
+      })
+      .catch(() => app.toast('warning', "Aperçu : pistes séparées indisponibles, l'aperçu joue la piste Mix."));
+    return () => { alive = false; for (const t of trackAudio) { t.el.pause(); t.el.src = ''; } trackAudio = []; };
+  });
+  /** Volume de la piste à l'instant t du montage (courbe éventuelle), 0 si désactivée. Plafonné à 100 % dans l'aperçu. */
+  function trackVolume(index: number, t: number): number {
+    const tr = ed.project?.tracks.find((x) => x.index === index);
+    if (!tr || !tr.enabled) return 0;
+    let v = tr.volume;
+    const k = tr.curve;
+    if (k.length) {
+      if (t <= k[0].time) v *= k[0].value;
+      else if (t >= k[k.length - 1].time) v *= k[k.length - 1].value;
+      else for (let i = 1; i < k.length; i++) if (t < k[i].time) { const a = k[i - 1], b = k[i]; v *= a.value + ((b.value - a.value) * (t - a.time)) / (b.time - a.time); break; }
+    }
+    return Math.max(0, Math.min(1, v));
+  }
+  function syncAudio(v: HTMLVideoElement) {
+    if (!trackAudio.length) { v.muted = false; return; }
+    v.muted = true;
+    for (const t of trackAudio) {
+      const el = t.el;
+      el.volume = trackVolume(t.index, ed.time);
+      if (Math.abs(el.playbackRate - v.playbackRate) > 0.01) el.playbackRate = v.playbackRate;
+      const playing = !v.paused;
+      // Recalage seulement si l'écart est audible (saut, coupe, début de lecture)
+      if (Math.abs(el.currentTime - v.currentTime) > (playing ? 0.12 : 0.02)) el.currentTime = v.currentTime;
+      if (playing && el.paused) el.play().catch(() => {});
+      if (!playing && !el.paused) el.pause();
+    }
+  }
 
   function toggle() { reverse = 0; if (ed.time >= ed.duration - 0.01) ed.time = 0; ed.playing = !ed.playing; }
   function step(frames: number) { ed.playing = false; reverse = 0; ed.time = Math.max(0, Math.min(ed.duration, ed.time + frames / ed.fps)); }

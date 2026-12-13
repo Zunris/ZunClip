@@ -242,6 +242,7 @@ public sealed class Bridge
                 return LoadProject(Arg(a, "id", 0L));
             }
             case "projet.musique": return await Ui(() => Dialogs.OpenFile(_form, "Choisir une musique", "Audio (*.mp3;*.wav;*.flac;*.ogg;*.m4a;*.opus)|*.mp3;*.wav;*.flac;*.ogg;*.m4a;*.opus"));
+            case "projet.pistes-audio": return await AudioTracksForPreview(Arg(a, "id", 0L));
             case "projet.forme-onde": return await Waveform(Arg(a, "id", 0L), Arg(a, "piste", 0), Arg(a, "points", 1200));
             case "projet.vignettes": return await Filmstrip(Arg(a, "id", 0L), Arg(a, "nombre", 24));
 
@@ -497,6 +498,32 @@ public sealed class Bridge
             p.Tracks.Add(new TrackMix { Index = i, Name = m.AudioTracks[i], Enabled = (!hasMix || i > 0) && !outOfMix });
         }
         return p;
+    }
+
+    /// <summary>
+    /// Chaque piste audio du clip dans son propre fichier (copie sans réencodage, gardée en cache), pour que l'aperçu
+    /// du montage joue les pistes séparément avec leur volume et leur bouton muet, comme l'export.
+    /// </summary>
+    private async Task<object> AudioTracksForPreview(long id)
+    {
+        var m = Lib.Get(id) ?? throw new UserFacingException("Fichier introuvable.");
+        var dir = Path.Combine(AppPaths.CacheDir, "pistes");
+        Directory.CreateDirectory(dir);
+        var list = new List<object>();
+        for (int i = 0; i < m.AudioTracks.Count; i++)
+        {
+            var dst = Path.Combine(dir, $"{id}-{i}.m4a");
+            bool fresh = File.Exists(dst) && new FileInfo(dst).Length > 0 && File.GetLastWriteTimeUtc(dst) > File.GetLastWriteTimeUtc(m.Path);
+            if (!fresh)
+            {
+                // AAC : simple copie. Opus ou FLAC : réencodé en AAC (lisible par l'aperçu).
+                var r = await FfmpegProcess.RunAsync(new[] { "-i", m.Path, "-map", $"0:a:{i}", "-vn", "-c:a", "copy", "-movflags", "+faststart", dst });
+                if (!r.Ok) r = await FfmpegProcess.RunAsync(new[] { "-i", m.Path, "-map", $"0:a:{i}", "-vn", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", dst });
+                if (!r.Ok) { Log.Warn($"Aperçu : piste {i} de {m.Path} non extraite"); continue; }
+            }
+            list.Add(new { index = i, url = Dto.FileUrl(dst, Root) });
+        }
+        return list;
     }
 
     private async Task<object> Waveform(long id, int track, int points)

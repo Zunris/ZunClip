@@ -282,6 +282,11 @@ public sealed class AppHost : IDisposable
 
     public async Task<SavedMedia?> SaveClip(int seconds)
     {
+        if (Engine.State == EngineState.WaitingForGame)
+        {
+            Notify?.Invoke("Aucun jeu détecté", "ZunClip filme uniquement le jeu. Lancez un jeu, ou passez en capture du bureau (Alt+P si activé).", null, false);
+            return null;
+        }
         if (Engine.State != EngineState.Running)
         {
             Notify?.Invoke("Buffer inactif", "Activez le replay buffer pour sauvegarder des clips.", null, false);
@@ -292,7 +297,7 @@ public sealed class AppHost : IDisposable
 
     public void ToggleBuffer()
     {
-        if (Engine.State is EngineState.Running or EngineState.Starting or EngineState.Restarting)
+        if (Engine.State is EngineState.Running or EngineState.Starting or EngineState.Restarting or EngineState.WaitingForGame)
         {
             if (Engine.IsRecording) { Notify?.Invoke("Enregistrement en cours", "Arrêtez l'enregistrement avant de couper le buffer.", null, false); return; }
             Engine.Stop();

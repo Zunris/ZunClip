@@ -73,7 +73,10 @@ public sealed class CaptureSession : IDisposable
     public void Start(Func<IAudioCapture?> audioFactory)
     {
         var cap = Plan.Capture;
-        bool useDxgi = cap.Method == CaptureMethod.Dxgi || (cap.Method == CaptureMethod.Auto && !WgcFrameSource.IsSupported);
+        // Capture d'une fenêtre (jeu) : seul Windows Graphics Capture en est capable. Jamais de repli sur l'écran entier.
+        if (Plan.Window != IntPtr.Zero && !WgcFrameSource.IsSupported)
+            throw new UserFacingException("Cette version de Windows ne permet pas de filmer uniquement la fenêtre du jeu. Passez en capture de l'écran (Paramètres, Capture).");
+        bool useDxgi = Plan.Window == IntPtr.Zero && (cap.Method == CaptureMethod.Dxgi || (cap.Method == CaptureMethod.Auto && !WgcFrameSource.IsSupported));
         // DXGI exige le périphérique sur la carte qui affiche l'écran ; WGC sait copier entre cartes.
         Gpu = GraphicsDevice.Create(useDxgi ? Plan.Display.AdapterName : cap.Adapter, useDxgi ? Plan.Display.AdapterIndex : -1);
 
