@@ -1,0 +1,128 @@
+/* ───────────────────────── Clip ta mère — système visuel ─────────────────────────
+   Fond sombre neutre, traits de 1 px (pas d'ombres), un seul accent, rouge réservé à l'enregistrement.
+   Grille de 4 px, rayons 4 à 8 px. Geist pour l'interface, Geist Mono (chiffres tabulaires) pour les nombres. */
+
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: block;
+}
+
+:root {
+  --bg: #0e1014;
+  --surface: #15181d;
+  --raised: #1b1f26;
+  --hover: #20252d;
+  --line: #262a32;
+  --line-strong: #343944;
+  --text: #eceef1;
+  --text-2: #9aa0aa;
+  --text-3: #6b717c;
+  --accent: #3ddc97;
+  --accent-hover: #5ae5a8;
+  --accent-ink: #052016;
+  --accent-soft: rgba(61, 220, 151, 0.12);
+  --rec: #ef4444;
+  --rec-soft: rgba(239, 68, 68, 0.14);
+  --warn: #f5a524;
+  --warn-soft: rgba(245, 165, 36, 0.12);
+  --scrim: rgba(6, 7, 9, 0.72);
+  --stage: #08090b;
+
+  --r-sm: 4px;
+  --r: 6px;
+  --r-lg: 8px;
+
+  --font: 'Geist', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'Geist Mono', 'Cascadia Mono', Consolas, monospace;
+
+  --t-fast: 150ms;
+  --t: 200ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --raised: #f0f2f5;
+  --hover: #e9ecf0;
+  --line: #e3e6eb;
+  --line-strong: #d2d6dd;
+  --text: #14171c;
+  --text-2: #5b626e;
+  --text-3: #8a909b;
+  --accent: #12a368;
+  --accent-hover: #0f8f5b;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(18, 163, 104, 0.1);
+  --rec: #dc2626;
+  --rec-soft: rgba(220, 38, 38, 0.1);
+  --warn: #c47c00;
+  --warn-soft: rgba(196, 124, 0, 0.1);
+  --scrim: rgba(20, 23, 28, 0.36);
+  --stage: #111317;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #app { height: 100%; margin: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.45;
+  font-feature-settings: 'ss01', 'cv11';
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+  cursor: default;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+img, video { display: block; }
+
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.muted { color: var(--text-2); }
+.faint { color: var(--text-3); }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
+:focus:not(:focus-visible) { outline: none; }
+
+::selection { background: var(--accent-soft); }
+
+/* Barres de défilement discrètes */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 8px; border: 3px solid var(--bg); }
+::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; }
+h3 { font-size: 13px; font-weight: 600; }
+
+/* Squelette de chargement */
+.skeleton {
+  background: linear-gradient(90deg, var(--raised) 0%, var(--hover) 50%, var(--raised) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: var(--r);
+}
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

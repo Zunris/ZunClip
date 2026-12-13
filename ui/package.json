@@ -1,0 +1,27 @@
+{
+  "name": "zunclip-ui",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node -e \"require('fs').rmSync('dist/mock',{recursive:true,force:true})\"",
+    "preview": "vite preview"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tsconfig/svelte": "^5.0.9",
+    "svelte": "^5.60.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.2"
+  },
+  "dependencies": {
+    "@lucide/svelte": "^1.91.0",
+    "geist": "^1.10.0"
+  },
+  "private": true
+}

@@ -1,0 +1,23 @@
+# Compilation
+bin/
+obj/
+publish/
+releases/
+*.user
+*.suo
+.vs/
+
+# Interface
+ui/node_modules/
+ui/dist/
+
+# FFmpeg (binaires volumineux : scripts\ffmpeg.ps1 les télécharge)
+tools/ffmpeg/
+
+# Réglages locaux des outils
+.claude/
+.vscode/
+
+# Données d'une copie portable de test
+data/
+portable.txt
