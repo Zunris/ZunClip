@@ -3,6 +3,7 @@
   import TitleBar from './components/TitleBar.svelte';
   import NavRail from './components/NavRail.svelte';
   import Toasts from './components/Toasts.svelte';
+  import ExportDone from './components/ExportDone.svelte';
   import Library from './screens/Library.svelte';
   import Editor from './screens/Editor.svelte';
   import Settings from './screens/Settings.svelte';
@@ -40,6 +41,7 @@
   <ExportSheet media={app.exportFor.media} project={app.exportFor.project} onclose={() => (app.exportFor = null)} />
 {/if}
 
+<ExportDone />
 <Toasts />
 
 <style>

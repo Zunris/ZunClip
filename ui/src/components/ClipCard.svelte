@@ -3,6 +3,7 @@
   // et une ligne d'actions (copier pour Discord, exporter, menu ⋮). En vue liste : une ligne compacte.
   import type { Media } from '../lib/types';
   import { duration, bytes, time, relative } from '../lib/format';
+  import { fileDrag } from '../lib/drag';
   import { Star, Copy, EllipsisVertical, Image as ImageIcon, Circle, Upload, Monitor, Check } from '@lucide/svelte';
 
   let { m, icon = null, selected = false, list = false, onopen, onselect, onedit, onmenu, onshare, onfavorite, onexport }: {
@@ -23,7 +24,7 @@
   function share(e: MouseEvent) { stop(e); onshare(); copied = true; setTimeout(() => (copied = false), 1600); }
 </script>
 
-<div class="card" class:list class:selected role="button" tabindex="0" aria-label="{title}, {m.game}" aria-pressed={selected}
+<div class="card" class:list class:selected role="button" use:fileDrag={() => ({ ids: [m.id] })} title="Clic pour ouvrir, glisser pour déposer le fichier dans Discord ou un dossier" tabindex="0" aria-label="{title}, {m.game}" aria-pressed={selected}
   onmouseenter={enter} onmouseleave={leave}
   onclick={(e) => (e.ctrlKey || e.shiftKey ? onselect(e) : onopen())}
   ondblclick={() => m.kind !== 'capture' && onedit()}

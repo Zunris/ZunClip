@@ -3,6 +3,7 @@
   import { app } from '../lib/app.svelte';
   import { call } from '../lib/bridge';
   import { bytes, duration } from '../lib/format';
+  import { fileDrag } from '../lib/drag';
   import { Upload, X, FolderOpen, Check, TriangleAlert } from '@lucide/svelte';
   import { fly } from 'svelte/transition';
 
@@ -35,7 +36,8 @@
         </header>
         <ul>
           {#each [...app.jobs].reverse() as j (j.id)}
-            <li>
+            <li class:draggable={j.status === 'Termine' && j.outputs.length > 0}
+              use:fileDrag={() => (j.status === 'Termine' && j.outputs.length ? { fichiers: j.outputs } : null)}>
               <div class="top">
                 <span class="title">{j.title}</span>
                 {#if j.status === 'EnCours' || j.status === 'EnAttente'}
@@ -77,6 +79,8 @@
   ul { list-style: none; margin: 0; padding: 0; }
   li { padding: 12px 14px; border-top: 1px solid var(--line); }
   li:first-child { border-top: 0; }
+  li.draggable { cursor: grab; }
+  li.draggable:hover { background: var(--hover); }
   .top { display: flex; justify-content: space-between; gap: 8px; }
   .title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .icon { width: 22px; height: 22px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-2); }

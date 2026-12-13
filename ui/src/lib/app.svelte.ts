@@ -29,6 +29,8 @@ class App {
   saving = $state(false);
   /** Mises à jour automatiques (null tant que l'état n'est pas connu). */
   update = $state<UpdateState | null>(null);
+  /** Dernier export terminé : carte à glisser dans Discord (fermée par l'utilisateur). */
+  doneExport = $state<Job | null>(null);
   private announcedUpdate: string | null = null;
 
   get config(): Config { return this.state!.config; }
@@ -64,7 +66,9 @@ class App {
     });
     on('export', (j: Job) => {
       const i = this.jobs.findIndex((x) => x.id === j.id);
+      const before = i >= 0 ? this.jobs[i].status : null;
       if (i >= 0) this.jobs[i] = j; else this.jobs = [...this.jobs, j];
+      if (j.status === 'Termine' && before !== 'Termine' && j.outputs.length) this.doneExport = j;
     });
     on('bibliotheque', () => this.libraryVersion++);
     on('maj', (u: UpdateState) => this.setUpdate(u));

@@ -252,6 +252,19 @@ public sealed class Bridge
             case "export.liste": return _host.Exports.Jobs.Select(Dto.Job).ToList();
             case "export.annuler": _host.Exports.Cancel(Arg(a, "id", "")); return true;
             case "export.nettoyer": _host.Exports.ClearFinished(); return true;
+            case "fichier.glisser":
+            {
+                // Glisser-déposer d'un vrai fichier (vers Discord, l'Explorateur, un navigateur…) : lancé par la fenêtre Windows
+                var files = DraggableFiles(a);
+                await Ui(() => { _form.DoDragDrop(new DataObject(DataFormats.FileDrop, files), DragDropEffects.Copy); return true; });
+                return true;
+            }
+            case "fichier.copier":
+            {
+                var files = DraggableFiles(a);
+                await Ui(() => { var sc = new StringCollection(); sc.AddRange(files); Clipboard.SetFileDropList(sc); return true; });
+                return files.Length;
+            }
             case "export.ouvrir":
             {
                 var f = Arg(a, "fichier", "");
@@ -279,6 +292,22 @@ public sealed class Bridge
             case "api.jeton": return LocalApiToken();
             default: throw new UserFacingException($"Commande inconnue : {cmd}");
         }
+    }
+
+    private static readonly HashSet<string> MediaExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".mp4", ".mkv", ".mov", ".webm", ".avi", ".gif", ".webp", ".png", ".jpg", ".jpeg", ".mp3", ".wav", ".flac", ".m4a", ".ogg", ".opus",
+    };
+
+    /// <summary>Fichiers à glisser ou copier : clips de la bibliothèque (ids) ou fichiers exportés (chemins), existants et multimédias.</summary>
+    private string[] DraggableFiles(JsonObject a)
+    {
+        var files = Arg(a, "ids", new List<long>()).Select(Lib.Get).Where(m => m != null).Select(m => m!.Path)
+            .Concat(Arg(a, "fichiers", new List<string>()))
+            .Where(f => File.Exists(f) && MediaExtensions.Contains(Path.GetExtension(f)))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (files.Length == 0) throw new UserFacingException("Fichier introuvable : il a peut-être été déplacé ou supprimé.");
+        return files;
     }
 
     private Task<T> Ui<T>(Func<T> f)
