@@ -27,6 +27,8 @@ ZunClip garde en permanence les dernières minutes de jeu en mémoire. Un raccou
 1. Téléchargez [ZunClip-Setup.exe](../../releases/latest/download/ZunClip-Setup.exe) et lancez-le. ZunClip s'installe et s'ouvre tout seul, avec un raccourci sur le Bureau.
 2. Windows peut afficher « Windows a protégé votre ordinateur » : ZunClip n'est pas signé par un certificat payant. Cliquez sur **Informations complémentaires**, puis **Exécuter quand même**.
 
+**Version portable**, sans installation (clé USB, PC du lycée…) : téléchargez [ZunClip-Portable.zip](../../releases/latest/download/ZunClip-Portable.zip), dézippez et lancez `ZunClip.exe`. Réglages et bibliothèque restent dans le dossier. Elle ne se met pas à jour toute seule. Les empreintes SHA-256 des deux fichiers sont dans `SHA256.txt` sur la page de chaque version.
+
 Configuration : Windows 10 (version 2004) ou Windows 11, 64 bits. Pour désinstaller : Paramètres Windows, Applications. Vos clips ne sont jamais supprimés.
 
 ## Vie privée

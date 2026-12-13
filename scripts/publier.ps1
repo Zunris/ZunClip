@@ -83,6 +83,25 @@ Invoke-Etape "Installateur" {
 $setup = Join-Path $paquets 'ZunClip-Setup.exe'
 Copy-Item (Join-Path $paquets 'ZunClipApp-win-Setup.exe') $setup -Force
 
+# Version portable : on dézippe et on lance, sans installation. portable.txt range réglages et bibliothèque
+# dans le dossier « data » à côté de ZunClip.exe (rien dans AppData). Pas de mise à jour automatique.
+$portable = Join-Path $paquets 'ZunClip-Portable.zip'
+Invoke-Etape "Version portable" {
+    $tmp = Join-Path $env:TEMP 'zunclip-portable'
+    if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+    New-Item -ItemType Directory -Force (Join-Path $tmp 'ZunClip') | Out-Null
+    Copy-Item (Join-Path $app '*') (Join-Path $tmp 'ZunClip') -Recurse
+    Set-Content (Join-Path $tmp 'ZunClip\portable.txt') "Version portable de ZunClip : réglages, bibliothèque et journaux sont dans le dossier data, à côté de ZunClip.exe." -Encoding UTF8
+    if (Test-Path $portable) { Remove-Item $portable -Force }
+    Compress-Archive -Path (Join-Path $tmp 'ZunClip') -DestinationPath $portable -CompressionLevel Optimal
+    Remove-Item $tmp -Recurse -Force
+}
+
+# Empreintes SHA-256 : pour vérifier qu'un fichier téléchargé n'a pas été modifié
+$sha = Join-Path $paquets 'SHA256.txt'
+($setup, $portable | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_ -Algorithm SHA256).Hash.ToLowerInvariant(), (Split-Path $_ -Leaf) }) |
+    Set-Content $sha -Encoding ASCII
+
 if ($Envoyer) {
     Invoke-Etape "Publication sur GitHub" {
         vpk upload github --repoUrl $Depot --token $jeton -o $paquets --publish --releaseName "ZunClip $Version" --tag "v$Version"
@@ -94,6 +113,7 @@ if ($Envoyer) {
         if ($asset) { gh api -X PATCH "repos/$repo/releases/assets/$asset" -f name=ZunClip-Setup.exe | Out-Null }
         else { gh release upload "v$Version" $setup --repo $Depot --clobber }
     }
+    Invoke-Etape "Version portable et empreintes" { gh release upload "v$Version" $portable $sha --repo $Depot --clobber }
     Write-Host ""
     Write-Host "Version $Version publiée. Lien à partager : $Depot/releases/latest/download/ZunClip-Setup.exe" -ForegroundColor Green
 } else {
