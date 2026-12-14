@@ -91,7 +91,7 @@
 
   <div class="panel">
     {#if ed.tab === 'audio'}
-      <p class="lead">Chaque source a sa piste : réglez-les séparément. L'aperçu joue la piste Mix, l'export applique vos réglages.</p>
+      <p class="lead">Chaque source a sa piste : activez, coupez ou réglez-les séparément. L'aperçu et l'export appliquent les mêmes réglages.</p>
       {#each p.tracks as t (t.index)}
         <div class="track" class:off={!t.enabled}>
           <div class="tr-head">

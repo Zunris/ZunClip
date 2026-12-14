@@ -38,6 +38,18 @@
     ed.time = Math.max(0, Math.min(ed.duration, (e.clientX - r.left + scroller.scrollLeft) / pps));
   }
   let scrubbing = false;
+  // ── Hauteur de la ligne de temps : tout afficher par défaut, réglable avec la poignée (mémorisée) ──
+  const ROWS = { ruler: 28, video: 56, audio: 38, fx: 36, scrollbar: 14, handle: 8 };
+  const needed = $derived(ROWS.handle + ROWS.ruler + ROWS.video + ed.project.tracks.length * ROWS.audio + ROWS.fx + ROWS.scrollbar + 2);
+  let userH = $state<number | null>(Number(localStorage.getItem('hauteur-ligne-temps')) || null);
+  const maxH = () => Math.max(160, Math.round(window.innerHeight * 0.7));
+  const height = $derived(Math.min(maxH(), Math.max(120, userH ?? needed)));
+  let resize: { y: number; h: number } | null = null;
+  function resizeStart(e: PointerEvent) { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); resize = { y: e.clientY, h: height }; }
+  function resizeMove(e: PointerEvent) { if (resize) userH = Math.min(maxH(), Math.max(120, resize.h - (e.clientY - resize.y))); }
+  function resizeEnd() { if (resize && userH) localStorage.setItem('hauteur-ligne-temps', String(Math.round(userH))); resize = null; }
+  function resetHeight() { userH = null; localStorage.removeItem('hauteur-ligne-temps'); }
+
   function wheel(e: WheelEvent) {
     if (!e.ctrlKey) return;
     e.preventDefault();
@@ -85,7 +97,7 @@
   function waveform(node: HTMLCanvasElement, track: number) {
     const draw = () => {
       const peaks = ed.waveforms[track];
-      const w = vw - GUTTER, h = 40, dpr = window.devicePixelRatio || 1;
+      const w = vw - GUTTER, h = 32, dpr = window.devicePixelRatio || 1;
       node.width = Math.max(1, Math.round(w * dpr)); node.height = h * dpr;
       node.style.width = `${w}px`;
       const ctx = node.getContext('2d')!;
@@ -119,7 +131,10 @@
   const sel = (list: string, i: number) => ed.selection?.kind === selKind(list) && ed.selection?.index === i;
 </script>
 
-<div class="timeline" bind:clientWidth={vw}>
+<div class="timeline" bind:clientWidth={vw} style:height="{height}px">
+  <div class="handle" onpointerdown={resizeStart} onpointermove={resizeMove} onpointerup={resizeEnd} ondblclick={resetHeight}
+    role="separator" aria-orientation="horizontal" aria-label="Hauteur de la ligne de temps" title="Glisser pour agrandir ou réduire (double-clic : tout afficher)"><span></span></div>
+  <div class="vs">
   <div class="gutter">
     <div class="g-ruler">
       <button class="z" onclick={() => (ed.zoom = Math.max(1, ed.zoom / 1.5))} aria-label="Dézoomer"><ZoomOut size={13} /></button>
@@ -186,10 +201,17 @@
       <div class="playhead" style:left="{ed.time * pps}px"><span class="cap"></span></div>
     </div>
   </div>
+  </div>
 </div>
 
 <style>
-  .timeline { flex: none; display: grid; grid-template-columns: 132px 1fr; height: 238px; border-top: 1px solid var(--line); background: var(--bg); }
+  .timeline { flex: none; display: flex; flex-direction: column; border-top: 1px solid var(--line); background: var(--bg); min-height: 120px; }
+  /* Poignée : agrandir / réduire la ligne de temps */
+  .handle { flex: none; height: 8px; cursor: ns-resize; display: grid; place-items: center; touch-action: none; }
+  .handle span { width: 40px; height: 3px; border-radius: 2px; background: var(--line-strong); transition: background var(--t-fast); }
+  .handle:hover span { background: var(--text-3); }
+  /* Noms des pistes et pistes défilent ensemble verticalement ; seules les pistes défilent horizontalement */
+  .vs { flex: 1; min-height: 0; display: grid; grid-template-columns: 132px 1fr; align-items: start; overflow-y: auto; overflow-x: hidden; }
   .gutter { border-right: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; }
   .g-ruler { height: 28px; display: flex; align-items: center; gap: 2px; padding: 0 6px; border-bottom: 1px solid var(--line); }
   .z { width: 24px; height: 22px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-3); }
@@ -197,18 +219,18 @@
   .g-row { display: flex; align-items: center; gap: 6px; padding: 0 10px; font-size: 12px; color: var(--text-2); border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; }
   .g-row span { overflow: hidden; text-overflow: ellipsis; }
   .g-row.video { height: 56px; }
-  .g-row.audio { height: 44px; }
+  .g-row.audio { height: 38px; }
   .g-row.fx { height: 36px; }
   .g-row.off span { opacity: 0.5; }
   .g-row input { accent-color: var(--accent); margin: 0; flex: none; }
 
-  .lanes { position: relative; overflow-x: auto; overflow-y: auto; }
+  .lanes { position: relative; overflow-x: auto; overflow-y: hidden; min-width: 0; }
   .content { position: relative; min-height: 100%; }
   .ruler { position: relative; height: 28px; border-bottom: 1px solid var(--line); cursor: text; }
   .tick { position: absolute; top: 0; height: 100%; padding: 6px 0 0 4px; font-size: 10px; color: var(--text-3); border-left: 1px solid var(--line-strong); white-space: nowrap; }
   .lane { position: relative; border-bottom: 1px solid var(--line); }
   .lane.video { height: 56px; }
-  .lane.audio { height: 44px; }
+  .lane.audio { height: 38px; }
   .wave { opacity: 0.75; }
   .lane.fx { height: 36px; }
   .seg {
@@ -221,7 +243,7 @@
   .trim.l { left: 0; border-right: 2px solid var(--accent); }
   .trim.r { right: 0; border-left: 2px solid var(--accent); }
   .badge { position: absolute; left: 12px; top: 4px; font-size: 10px; padding: 1px 5px; border-radius: 3px; background: rgba(8, 9, 11, 0.8); color: #eceef1; }
-  .wave { position: absolute; top: 2px; height: 40px; color: inherit; }
+  .wave { position: absolute; top: 3px; height: 32px; color: inherit; }
   .cut { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line-strong); }
   .item { position: absolute; top: 6px; height: 24px; border-radius: var(--r-sm); display: flex; align-items: center; font-size: 11px; cursor: grab; overflow: hidden; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line-strong); }
   .item.text { background: color-mix(in srgb, var(--text) 10%, var(--raised)); }
